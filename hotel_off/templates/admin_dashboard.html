@@ -1,0 +1,178 @@
+[11:06 am, 26/05/2026] Akshatha Pai: {% extends 'layout.html' %}
+{% block content %}
+
+<style>
+    .admin-header {
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .dashboard-card {
+        background: white; 
+        padding: 2rem; 
+        border-radius: 8px; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05); 
+        margin-bottom: 3rem;
+    }
+
+    .form-row {
+        display: flex; 
+        gap: 1rem; 
+        flex-wrap: wrap; 
+        align-items: flex-end;
+    }
+
+    .form-row .form-group {
+        flex: 1; 
+        min-width: 180px; 
+        margin-bottom: 0;
+    }
+
+    .table-container {
+        overflow-x: auto; 
+        background: white; 
+        border-radius: 8px; 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        margin-top: 1rem;
+    }
+
+    .admin-table {
+        width: 100%; 
+        border-collapse: collapse; 
+        text-align: left;
+    }
+
+    .admin-table th, .admin-table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .admin-table th {
+        background: #f1f1f1; 
+        border-bottom: 2px solid #ddd;
+        font-weight: 600;
+    }
+
+    .admin-table tr {
+        border-bottom: 1px solid #eee;
+    }
+
+    .guest-subtext {
+        display: block;
+        font-size: 0.85rem; 
+        color: var(--text-muted);
+        margin-top: 0.2rem;
+    }
+
+    .form-row button {
+        height: 46px; /* Matches form control height precisely */
+        padding: 0 1.5rem;
+    }
+</style>
+[11:07 am, 26/05/2026] Akshatha Pai: <div class="admin-header">
+    <h2>Admin Operations Console</h2>
+    <a href="/admin/logout" class="btn btn-danger">Terminate Admin Session</a>
+</div>
+
+<div class="dashboard-card">
+    <h3>Append New Room Asset</h3><br>
+    <form id="addRoomForm" onsubmit="submitNewRoom(event)">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="roomNo">Room No</label>
+                <input type="text" id="roomNo" class="form-control" placeholder="e.g., 304" required>
+            </div>
+            <div class="form-group">
+                <label for="roomType">Air Management</label>
+                <select id="roomType" class="form-control">
+                    <option value="AC">AC Unit Included</option>
+                    <option value="Non-AC">Non-AC Basic</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="roomPrice">Price Per Night (INR)</label>
+                <input type="number" step="0.01" id="roomPrice" class="form-control" placeholder="e.g., 2500" required>
+            </div>
+            <div class="form-group">
+                <label for="liftAvailable">Vertical Transport</label>
+                <select id="liftAvailable" class="form-control">
+                    <option value="true">Lift Functional</option>
+                    <option value="false">Stairs Only</option>
+                </select>
+            </div>
+            <button type="submit" class="btn">Append Room</button>
+        </div>
+    </form>
+</div>
+
+<h3>Current Active Bookings Grid</h3>
+<div class="table-container">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Guest Details</th>
+                <th>Target Room</th>
+                <th>Timeline Window</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in bookings %}
+            <tr>
+                <td>#{{ b.id }}</td>
+                <td>
+                    <strong>{{ b.name }}</strong>
+                    <span class="guest-subtext">{{ b.email }} | {{ b.phone }}</span>
+                </td>
+                <td>Room #{{ b.room_no }}</td>
+                <td>
+                    <span style="color: #27ae60; font-weight: 500;">{{ b.check_in }}</span> to 
+                    <span style="color: #c0392b; font-weight: 500;">{{ b.check_out }}</span>
+                </td>
+                <td>
+                    <form action="/admin/delete-booking/{{ b.id }}" method="POST" onsubmit="return confirm('Revoke this booking? This action is permanent.');">
+                        <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Cancel Booking</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-muted);">No bookings found in the database logs.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function submitNewRoom(e) {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('room_no', document.getElementById('roomNo').value);
+    formData.append('type', document.getElementById('roomType').value);
+    formData.append('price', document.getElementById('roomPrice').value);
+    formData.append('lift', document.getElementById('liftAvailable').value);
+
+    fetch('/admin/add-room', {
+        method: 'POST',
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if(data.status === 'success') {
+            window.location.reload();
+        }
+    })
+    .catch(err => {
+        console.error("Error operationalizing request: ", err);
+        alert("An error occurred while appending the room.");
+    });
+}
+</script>
+{% endblock %}

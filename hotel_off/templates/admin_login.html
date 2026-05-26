@@ -1,0 +1,72 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<style>
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 65vh;
+        padding: 1rem;
+    }
+
+    .login-card {
+        max-width: 420px;
+        width: 100%;
+        background: white;
+        padding: 2.5rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        border: 1px solid #edf2f7;
+    }
+
+    .login-card h2 {
+        color: var(--primary);
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+
+    .login-card p {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.1);
+    }
+
+    .login-card .btn {
+        margin-top: 0.5rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+</style>
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <h2>Admin Gateway</h2>
+        <p>Enter administrative credentials to manage room inventory and bookings.</p>
+        
+        <form method="POST" action="/admin/login">
+            <div class="form-group">
+                <label for="username">Admin Username</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="e.g., admin" required autocomplete="username">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 1.75rem;">
+                <label for="password">Secret Key Token</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            
+            <button type="submit" class="btn" style="width: 100%;">Authenticate Session</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

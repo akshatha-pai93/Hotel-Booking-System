@@ -1,0 +1,177 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+    
+    .page-header h2 {
+        color: var(--primary);
+        font-size: 1.75rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .ledger-container {
+        overflow-x: auto; 
+        background: white; 
+        border-radius: 8px; 
+        box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        border: 1px solid #edf2f7;
+    }
+
+    .ledger-table {
+        width: 100%; 
+        border-collapse: collapse; 
+        text-align: left;
+    }
+
+    .ledger-table th, .ledger-table td {
+        padding: 1.25rem 1rem;
+        vertical-align: middle;
+    }
+
+    .ledger-table th {
+        background: var(--primary); 
+        color: white;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .ledger-table tr {
+        border-bottom: 1px solid #edf2f7;
+        transition: var(--transition);
+    }
+
+    .ledger-table tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .badge-type {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        background: #e2e8f0;
+        color: var(--primary);
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .date-highlight {
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .empty-state {
+        text-align: center;
+        background: white;
+        padding: 4rem 2rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        border: 1px solid #edf2f7;
+        max-width: 500px;
+        margin: 3rem auto;
+    }
+
+    .empty-state p {
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+    }
+
+    /* Mobile Responsive Card Layout Transformation */
+    @media (max-width: 768px) {
+        .ledger-container {
+            background: transparent;
+            box-shadow: none;
+            border: none;
+        }
+        
+        .ledger-table, .ledger-table thead, .ledger-table tbody, .ledger-table th, .ledger-table td, .ledger-table tr { 
+            display: block; 
+        }
+        
+        .ledger-table thead { 
+            display: none; 
+        }
+        
+        .ledger-table tr {
+            background: white;
+            border: 1px solid #edf2f7;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            padding: 0.5rem;
+        }
+        
+        .ledger-table td { 
+            text-align: right; 
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            position: relative;
+        }
+        
+        .ledger-table td:last-child {
+            border-bottom: none;
+        }
+        
+        .ledger-table td::before { 
+            content: attr(data-label);
+            position: absolute;
+            left: 1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+    }
+</style>
+
+<div class="page-header">
+    <h2>Your Confirmed Ledger Overview</h2>
+    <p style="color: var(--text-muted);">Authorized Account Profile Data for: <strong style="color: var(--primary);">{{ session.get('user_email') }}</strong></p>
+</div>
+
+{% if bookings %}
+    <div class="ledger-container">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>ID Code</th>
+                    <th>Room Target</th>
+                    <th>Configuration</th>
+                    <th>Stay Duration</th>
+                    <th>Total Amount to Pay</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td data-label="ID Code" style="color: var(--text-muted); font-family: monospace;">#{{ b.id }}</td>
+                    <td data-label="Room Target" style="font-weight: 700; color: var(--primary);">Room {{ b.room_no }}</td>
+                    <td data-label="Configuration"><span class="badge-type">{{ b.type }}</span></td>
+                    
+                    <td data-label="Stay Duration" style="color: var(--text-dark); line-height: 1.4;">
+                        <strong style="font-size: 1rem;">{{ b.total_days }} Night(s)</strong>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; display: inline-block;">
+                            Base: ₹{{ b.nightly_rate }} / night
+                        </div>
+                    </td>
+                    
+                    <td data-label="Total Amount to Pay" style="font-weight: 700; color: var(--primary); font-size: 1.15rem;">₹{{ b.total_amount }}</td>
+                    <td data-label="Check In" class="date-highlight" style="color: #27ae60;">{{ b.check_in }}</td>
+                    <td data-label="Check Out" class="date-highlight" style="color: #c0392b;">{{ b.check_out }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <span style="font-size: 3rem;">📭</span>
+        <h3 style="margin-top: 1rem; color: var(--primary);">No Active Reservations</h3>
+        <p>There are currently no active room bookings registered under this email index identity profile.</p>
+        <a href="/rooms" class="btn">Browse Available Rooms</a>
+    </div>
+{% endif %}
+
+{% endblock %}

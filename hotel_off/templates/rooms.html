@@ -1,0 +1,236 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<style>
+    .search-bar { 
+        background: var(--card-white); 
+        padding: 1.5rem; 
+        border-radius: 8px; 
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+        margin-bottom: 2rem; 
+        border: 1px solid #edf2f7;
+    }
+    
+    .search-form { 
+        display: flex; 
+        gap: 1rem; 
+        align-items: flex-end; 
+        flex-wrap: wrap; 
+    }
+    
+    .search-form .form-group { 
+        flex: 1; 
+        min-width: 220px; 
+        margin-bottom: 0; 
+    }
+    
+    .rooms-list { 
+        display: grid; 
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+        gap: 2rem; 
+        margin-top: 1.5rem;
+    }
+    
+    .room-card { 
+        background: white; 
+        border-radius: 8px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.04); 
+        overflow: hidden; 
+        display: flex; 
+        flex-direction: column; 
+        border: 1px solid #edf2f7;
+        transition: var(--transition);
+    }
+
+    .room-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+    }
+    
+    .room-info { 
+        padding: 1.5rem; 
+        flex-grow: 1; 
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .room-meta { 
+        margin: 0.75rem 0 1.5rem 0; 
+        color: var(--text-muted); 
+        font-size: 0.95rem; 
+        flex-grow: 1;
+    }
+
+    .room-meta p {
+        margin-bottom: 0.4rem;
+    }
+    
+    .modal-notice {
+        background: #fff3cd; 
+        color: #856404; 
+        padding: 1.25rem; 
+        border-radius: 6px; 
+        font-size: 0.9rem; 
+        margin-bottom: 1.5rem; 
+        border-left: 4px solid #ffeeba;
+        line-height: 1.5;
+    }
+</style>
+
+<h2>Find Available Rooms</h2>
+<div class="search-bar">
+    <form class="search-form" method="POST" action="/rooms">
+        <div class="form-group">
+            <label for="check_in">Check-In Date</label>
+            <input type="date" id="check_in" name="check_in" class="form-control" value="{{ check_in or '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="check_out">Check-Out Date</label>
+            <input type="date" id="check_out" name="check_out" class="form-control" value="{{ check_out or '' }}" required>
+        </div>
+        <button type="submit" class="btn" style="height: 46px;">Filter Availability</button>
+    </form>
+</div>
+
+{% if not check_in or not check_out %}
+    <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted); background: white; border-radius: 8px; border: 1px solid #edf2f7;">
+        <span style="font-size: 2.5rem;">📅</span>
+        <p style="margin-top: 1rem; font-size: 1.1rem;">Please select your desired Check-In and Check-Out dates above to scan conflict-free rooms.</p>
+    </div>
+{% else %}
+    <div style="margin-bottom: 1rem;">
+        <h3>Available Accommodations</h3>
+        <p style="color: var(--text-muted);">Showing live results from <strong>{{ check_in }}</strong> to <strong>{{ check_out }}</strong></p>
+    </div>
+    
+    <div class="rooms-list">
+        {% for room in rooms %}
+        <div class="room-card">
+            <div class="room-info">
+                <h3 style="color: var(--primary);">Room #{{ room.room_no }}</h3>
+                <div class="room-meta">
+                    <p><strong>Atmosphere Structure:</strong> {{ room.type }} Room</p>
+                    <p><strong>Vertical Elevator Lift:</strong> {{ 'Fully Functional' if room.lift_available else 'Stairway Access Only' }}</p>
+                    <p style="font-size: 1.4rem; color: var(--primary); margin-top: 0.75rem; font-weight: 700;">₹{{ room.price }}<span style="font-size: 0.9rem; font-weight: 400; color: var(--text-muted);"> / night</span></p>
+                </div>
+                <button class="btn" style="width: 100%; font-weight: 600;" onclick="openBookingModal('{{ room.id }}', '{{ room.room_no }}')">Book Target Space</button>
+            </div>
+        </div>
+        {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; background: white; border-radius: 8px; border: 1px solid #edf2f7;">
+            <p style="color: var(--text-muted); font-size: 1.1rem;">No matching conflict-free layouts correspond to those specific target milestones. Try altering your dates.</p>
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Booking Terms & Registration Modal -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeBookingModal()">&times;</span>
+        <h3 id="modalTitle" style="color: var(--primary); font-size: 1.4rem; margin-bottom: 1rem;">Confirm Reservation</h3>
+        
+        <div class="modal-notice">
+            <strong>⚠️ Core Transaction Conditions:</strong>
+            <ul style="margin-left: 1.25rem; margin-top: 0.35rem;">
+                <li>All transaction balances must be processed exclusively at the front desk layout upon physical arrival.</li>
+                <li>Arrival delays relative to expected milestone bounds will cause instant automated cancellations.</li>
+            </ul>
+        </div>
+
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+            <input type="hidden" id="modalRoomId">
+            
+            <div class="form-group">
+                <label for="guestName">Full Name</label>
+                <input type="text" id="guestName" class="form-control" required placeholder="John Doe">
+            </div>
+            <div class="form-group">
+                <label for="guestPhone">Phone Number</label>
+                <input type="tel" id="guestPhone" class="form-control" required placeholder="e.g., +91 98765 43210">
+            </div>
+            <div class="form-group">
+                <label for="guestEmail">Email Address (Acts as Your Access Password)</label>
+                <input type="email" id="guestEmail" class="form-control" required placeholder="name@domain.com">
+            </div>
+            
+            <div class="form-group" style="margin: 1.5rem 0;">
+                <label style="display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 500; font-size: 0.9rem; cursor: pointer;">
+                    <input type="checkbox" id="termsCheck" required style="margin-top: 0.2rem;"> 
+                    <span>I explicitly confirm reading and accepting the front-desk layout policies and automated expiration bounds.</span>
+                </label>
+            </div>
+            <button type="submit" class="btn" style="width: 100%; font-weight: 600; padding: 0.85rem;">Confirm Reservation</button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Prevent selecting past dates in browser calendar selection picker dashboards
+document.addEventListener("DOMContentLoaded", function() {
+    const today = new Date().toISOString().split('T')[0];
+    const checkInInput = document.getElementById('check_in');
+    const checkOutInput = document.getElementById('check_out');
+    
+    if (checkInInput && checkOutInput) {
+        checkInInput.min = today;
+        checkInInput.addEventListener('change', function() {
+            if (this.value) {
+                let nextDay = new Date(this.value);
+                nextDay.setDate(nextDay.getDate() + 1);
+                checkOutInput.min = nextDay.toISOString().split('T')[0];
+            }
+        });
+    }
+});
+
+function openBookingModal(roomId, roomNo) {
+    document.getElementById('modalRoomId').value = roomId;
+    document.getElementById('modalTitle').innerText = "Confirm Reservation for Room #" + roomNo;
+    document.getElementById('bookingModal').style.display = 'flex';
+}
+
+function closeBookingModal() {
+    document.getElementById('bookingModal').style.display = 'none';
+    document.getElementById('bookingForm').reset();
+}
+
+function submitBooking(e) {
+    e.preventDefault();
+    const roomId = document.getElementById('modalRoomId').value;
+    
+    const formData = new FormData();
+    formData.append('name', document.getElementById('guestName').value);
+    formData.append('phone', document.getElementById('guestPhone').value);
+    formData.append('email', document.getElementById('guestEmail').value);
+    formData.append('check_in', '{{ check_in }}');
+    formData.append('check_out', '{{ check_out }}');
+
+    fetch('/book/' + roomId, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.status === 'success') {
+            alert("🎉 Booking Confirmed Successfully!");
+            window.location.href = '/my-bookings';
+        } else {
+            alert("❌ Booking Denied: " + data.message);
+        }
+    })
+    .catch(err => {
+        console.error("Error committing booking pipeline: ", err);
+        alert("A server connection anomaly occurred.");
+    });
+}
+
+// Close modal if user clicks gray area
+window.onclick = function(event) {
+    const modal = document.getElementById('bookingModal');
+    if (event.target == modal) {
+        closeBookingModal();
+    }
+}
+</script>
+{% endblock %}
